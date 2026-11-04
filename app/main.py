@@ -184,7 +184,9 @@ def api_change_status(
     user = db.query(models.User).filter(models.User.id == user_id).first()
     try:
         return ticket_service.change_status(db, ticket_id, payload.status, user)
-    except ValueError as e:
+    except ticket_service.TicketNotFoundError as e:
+        raise HTTPException(404, str(e))
+    except ticket_service.InvalidStatusTransitionError as e:
         raise HTTPException(422, str(e))
     except PermissionError as e:
         raise HTTPException(403, str(e))
@@ -210,6 +212,16 @@ def api_add_comment(
 
 
 @app.get("/api/summary")
-def api_summary(request: Request, db: Session = Depends(get_db)):
+def api_summary(
+    request: Request,
+    date_from: Optional[str] = Query(None),
+    date_to: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+):
     auth.get_current_user_id(request)
-    return summary_service.get_summary(db, None, None)
+    try:
+        df = datetime.fromisoformat(date_from) if date_from else None
+        dt = datetime.fromisoformat(date_to) if date_to else None
+    except ValueError:
+        raise HTTPException(422, "Invalid date format, expected ISO 8601")
+    return summary_service.get_summary(db, df, dt)

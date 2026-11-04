@@ -30,13 +30,17 @@ def create_ticket(
     db.refresh(ticket)
     return ticket
 
+class TicketNotFoundError(Exception):
+    pass
 
+class InvalidStatusTransitionError(Exception):
+    pass
 def change_status(db: Session, ticket_id: int, new_status: str, user: User) -> Ticket:
     ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
     if not ticket:
-        raise ValueError("Ticket not found")
+        raise TicketNotFoundError("Ticket not found")
     if new_status not in VALID_TRANSITIONS.get(ticket.status, set()):
-        raise ValueError("Transition %s -> %s not allowed" % (ticket.status, new_status))
+        raise InvalidStatusTransitionError("Transition %s -> %s not allowed" % (ticket.status, new_status))
     if user.role not in ("support", "admin"):
         raise PermissionError("Only support can change status")
     ticket.status = new_status
