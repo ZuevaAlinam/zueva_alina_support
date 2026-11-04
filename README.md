@@ -44,12 +44,10 @@ python -m scripts.seed_small
 # Или рабочим объёмом (50 000 заявок), займёт 5–15 минут
 python -m scripts.seed_large
 
-<<<<<<< HEAD
+
 # Запустить
 uvicorn app.main:app --host 0.0.0.0 --port 8000
-=======
-# Запустить сервис
-uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
 
 ## Переменные окружения
 
@@ -72,11 +70,9 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000
 
 ```bash
 pytest tests/ -v
-
+```
 
 ### 4. Нагрузочное тестирование (ДЗ 2)
-```markdown
-## Нагрузочное тестирование (ДЗ 2)
 
 Тесты на k6 находятся в каталоге `load/`:
 - `load/mixed.js` — смешанный профиль по весам;
@@ -91,15 +87,14 @@ pytest tests/ -v
 cd load
 chmod +x run.sh
 ./run.sh
-
+```
 Запуск одной ступени вручную (пример: 4 RPS, 30 секунд):
 
 ```bash
 k6 run -e RATE=4 -e DURATION=30s -e BASE_URL=http://localhost:8000 load/mixed.js
-
+```
 
 ### 5. Программный интерфейс (Контракт)
-```markdown
 ## Программный интерфейс
 
 | Метод и путь | Параметры | Ответ | Ошибки |
