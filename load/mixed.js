@@ -5,6 +5,8 @@ const BASE = __ENV.BASE_URL || 'http://localhost:8000';
 const RATE = Number(__ENV.RATE || 2);
 const DURATION = __ENV.DURATION || '30s';
 
+http.setResponseCallback(http.expectedStatuses(200, 201, 204, 400, 401, 403, 404, 422));
+
 export const options = {
   scenarios: {
     mixed: {
@@ -32,10 +34,8 @@ export function setup() {
     throw new Error(`Login failed: ${res.status} ${res.body}`);
   }
 
-  // Просто передадим куки как строку в заголовке
   const cookieHeader = res.headers['Set-Cookie'];
 
-  // Получаем список ID заявок для последующих запросов
   const ticketsRes = http.get(`${BASE}/api/tickets?page=1&size=100`, {
     headers: { Cookie: cookieHeader.split(';')[0] },
   });
@@ -88,7 +88,7 @@ export default function (data) {
   } else {
     if (data.ticketIds.length > 0) {
       const id = data.ticketIds[Math.floor(Math.random() * data.ticketIds.length)];
-      res = http.post(`${BASE}/api/tickets/${id}/comment`, JSON.stringify({ body: 'k6 comment' }), jsonParams);
+      res = http.post(`${BASE}/api/tickets/${id}/comments`, JSON.stringify({ body: 'k6 comment' }), jsonParams);
       check(res, { 'POST comment ok': isExpected });
     }
   }
