@@ -2,7 +2,9 @@ from datetime import datetime
 from typing import Optional, Tuple, List
 from sqlalchemy.orm import Session
 from sqlalchemy import func, select
+
 from app.models import Ticket, Comment, User, Category
+from app.queue_publisher import publish_ticket_created
 
 
 VALID_TRANSITIONS = {
@@ -28,13 +30,25 @@ def create_ticket(
     db.add(ticket)
     db.commit()
     db.refresh(ticket)
+
+    
+    try:
+        publish_ticket_created(ticket.id)
+    except Exception as exc:  
+        import logging
+        logging.getLogger(__name__).warning("publish_ticket_created failed: %s", exc)
+
     return ticket
+
 
 class TicketNotFoundError(Exception):
     pass
 
+
 class InvalidStatusTransitionError(Exception):
     pass
+
+
 def change_status(db: Session, ticket_id: int, new_status: str, user: User) -> Ticket:
     ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
     if not ticket:

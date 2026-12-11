@@ -5,9 +5,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-        gcc libpq-dev \
-    && rm -rf /var/lib/apt/lists/*
+# Временно переопределяем DNS для этапа сборки
+RUN echo "nameserver 8.8.8.8" > /etc/resolv.conf && \
+    echo "nameserver 1.1.1.1" >> /etc/resolv.conf
 
 COPY requirements.txt .
 RUN pip install --no-cache-dir --upgrade pip \

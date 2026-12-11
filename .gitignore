@@ -8,4 +8,7 @@ __pycache__/
 .vscode/
 *.log
 uvicorn.log
-backup_*.sql
+backup_*.sql*.log
+cookies.txt
+summary_*.json
+docker_stats_*.txt

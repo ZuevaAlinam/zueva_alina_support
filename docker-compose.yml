@@ -16,6 +16,21 @@ services:
       timeout: 5s
       retries: 5
 
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: zueva_alina_rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
   app:
     build: .
     container_name: zueva_alina_app
@@ -24,12 +39,30 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
     environment:
       DATABASE_URL: postgresql://postgres:changeme@db:5432/zueva_alina
       APP_PORT: 8000
       SECRET_KEY: changeme
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/%2F
+      QUEUE_NAME: support.notifications
     ports:
       - "8000:8000"
+
+  worker:
+    image: zueva_alina_support-app
+    container_name: zueva_alina_worker
+    depends_on:
+      db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://postgres:changeme@db:5432/zueva_alina
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/%2F
+      QUEUE_NAME: support.notifications
+    command: python -m app.worker
 
 volumes:
   pgdata:

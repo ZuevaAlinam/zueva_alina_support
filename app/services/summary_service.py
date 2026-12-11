@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Optional, Dict, Any
 from sqlalchemy.orm import Session
-from sqlalchemy import func
+from sqlalchemy import func, case, extract
 from app.models import Ticket, Category
 
 
@@ -12,30 +12,30 @@ def get_summary(
 ) -> Dict[str, Any]:
     open_statuses = ("new", "in_progress")
 
-    open_by_category = {}
-    for cat in db.query(Category).all():
-        q = db.query(func.count(Ticket.id)).filter(
-            Ticket.status.in_(open_statuses), Ticket.category_id == cat.id
-        )
-        if date_from:
-            q = q.filter(Ticket.created_at >= date_from)
-        if date_to:
-            q = q.filter(Ticket.created_at <= date_to)
-        open_by_category[cat.name] = q.scalar()
-
-    answered = (
-        db.query(Ticket)
-        .filter(Ticket.first_response_at.isnot(None))
-        .all()
+    join_cond = (Ticket.category_id == Category.id) & Ticket.status.in_(open_statuses)
+    q = (
+        db.query(Category.name, func.count(Ticket.id))
+        .outerjoin(Ticket, join_cond)
+        .group_by(Category.name)
     )
+    if date_from:
+        q = q.filter((Ticket.created_at >= date_from) | (Ticket.id.is_(None)))
+    if date_to:
+        q = q.filter((Ticket.created_at <= date_to) | (Ticket.id.is_(None)))
+    open_by_category = {name: int(cnt or 0) for name, cnt in q.all()}
 
-    total_answered = len(answered)
-    overdue = 0
-    for t in answered:
-        norm = t.category.reaction_norm_hours
-        delta = (t.first_response_at - t.created_at).total_seconds() / 3600.0
-        if delta > norm:
-            overdue += 1
+    delta_hours = extract("epoch", Ticket.first_response_at - Ticket.created_at) / 3600.0
+    overdue_expr = case((delta_hours > Category.reaction_norm_hours, 1), else_=0)
+    row = (
+        db.query(func.count(Ticket.id), func.coalesce(func.sum(overdue_expr), 0))
+        .join(Category, Category.id == Ticket.category_id)
+        .filter(Ticket.first_response_at.isnot(None))
+        .one()
+    )
+    total_answered, overdue = int(row[0] or 0), int(row[1] or 0)
+
+    
+    overdue = int(row[1] or 0)
 
     overdue_ratio = (overdue / float(total_answered)) if total_answered else 0.0
 
