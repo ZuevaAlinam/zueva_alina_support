@@ -33,7 +33,6 @@ services:
 
   app:
     build: .
-    container_name: zueva_alina_app
     cap_add:
       - SYS_PTRACE
     depends_on:
@@ -47,8 +46,16 @@ services:
       SECRET_KEY: changeme
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/%2F
       QUEUE_NAME: support.notifications
+
+  nginx:
+    image: nginx:alpine
+    container_name: zueva_alina_nginx
     ports:
-      - "8000:8000"
+      - "8000:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - app
 
   worker:
     image: zueva_alina_support-app

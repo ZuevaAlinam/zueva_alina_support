@@ -12,8 +12,8 @@ export const options = {
       rate: RATE,
       timeUnit: '1s',
       duration: DURATION,
-      preAllocatedVUs: 10,
-      maxVUs: 50,
+      preAllocatedVUs: 40,
+      maxVUs: 200,
     },
   },
   thresholds: {
